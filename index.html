@@ -3720,16 +3720,19 @@ MONTHS.forEach(m => window.addPlayables(m.model, (window.PLAYABLES || {})[m.key]
 // only two video categories: New Video Design and Video Iteration. Every other video type (adjustment,
 // cinemagraph, combined…) joins Video Iteration and keeps its type as a tag on the thumbnail
 const videoTag = n => n.replace(/\bvideos?\b|\bdesign\b/gi, '').replace(/\s+/g, ' ').trim();
+// Social has no iterations: every Social video is a New Video Design
 function mergeVideoCats(model) {
   for (const d of model.depts) {
+    const target = /^social$/i.test(d.name) ? 'New Video Design' : 'Video Iteration';
     for (const c of [...d.categories]) {
-      if (!/video|cinemagraph/i.test(c.name) || /new video/i.test(c.name) || /^video iteration$/i.test(c.name.trim())) continue;
-      let t = d.categories.find(x => x.brand === c.brand && /^video iteration$/i.test(x.name.trim()));
+      if (!/video|cinemagraph/i.test(c.name) || c.name.trim().toLowerCase() === target.toLowerCase()) continue;
+      if (target === 'Video Iteration' && /new video/i.test(c.name)) continue;
+      let t = d.categories.find(x => x.brand === c.brand && x.name.trim().toLowerCase() === target.toLowerCase());
       if (!t) {
-        t = { id: `${d.id}|${c.brand}|Video Iteration`, name: 'Video Iteration', brand: c.brand, dept: d, items: [], slides: [] };
+        t = { id: `${d.id}|${c.brand}|${target}`, name: target, brand: c.brand, dept: d, items: [], slides: [] };
         d.categories.splice(d.categories.indexOf(c), 0, t);
       }
-      c.items.forEach(it => { it.tag = videoTag(c.name); it.cat = t; t.items.push(it); });
+      c.items.forEach(it => { if (!/iteration/i.test(c.name)) it.tag = videoTag(c.name); it.cat = t; t.items.push(it); });
       d.categories.splice(d.categories.indexOf(c), 1);
     }
   }
